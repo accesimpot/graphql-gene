@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { getGloballyExtendedTypes } from 'graphql-gene'
 import { createUnitAssocSqlite } from './associationListResolvers.fixtures'
 
 describe('attachAssociationListWrapperResolvers', () => {
@@ -11,6 +12,10 @@ describe('attachAssociationListWrapperResolvers', () => {
     sequelize = ctx.sequelize
     UnitParent = ctx.UnitParent
     UnitChild = ctx.UnitChild
+  })
+
+  afterEach(() => {
+    delete getGloballyExtendedTypes().geneConfig.UnitChild
   })
 
   afterAll(async () => {
@@ -330,6 +335,90 @@ describe('attachAssociationListWrapperResolvers', () => {
 
     expect(result.errors).toBeUndefined()
     expect(result.data).toEqual({ parent: { items: priorValue } })
+  })
+
+  it('forwards GraphQL context to target type findOptions when reloading association items', async () => {
+    const { GraphQLSchema, GraphQLObjectType, GraphQLInt, GraphQLNonNull, GraphQLList, graphql } =
+      await import('graphql')
+
+    const parent = await UnitParent.create({})
+    await UnitChild.create({ parentId: parent.id })
+
+    const received: unknown[] = []
+    const context = { request: { headers: { 'x-tenant-id': 'acme' } } }
+
+    getGloballyExtendedTypes().geneConfig.UnitChild = {
+      findOptions({ context: findOptionsContext }) {
+        received.push(findOptionsContext)
+      },
+    }
+
+    const { markFieldAsAssociation } = await import('./utils/associationMap')
+    const { registerGeneAssociationListWrapper, getGeneAssociationListWrapperTypeName } =
+      await import('./utils/associationListRegistry')
+    const { attachAssociationListWrapperResolvers } = await import('./associationListResolvers')
+
+    const wrapperName = getGeneAssociationListWrapperTypeName('ContextParent', 'items')
+    registerGeneAssociationListWrapper(wrapperName, {
+      parentGraphqlType: 'ContextParent',
+      associationField: 'items',
+      targetGraphqlType: 'UnitChild',
+    })
+    markFieldAsAssociation('ContextParent', 'items')
+
+    const childGraphQLType = new GraphQLObjectType({
+      name: 'UnitChild',
+      fields: {
+        id: { type: new GraphQLNonNull(GraphQLInt) },
+        parentId: { type: GraphQLInt },
+      },
+    })
+
+    const wrapperType = new GraphQLObjectType({
+      name: wrapperName,
+      fields: {
+        count: { type: new GraphQLNonNull(GraphQLInt) },
+        items: {
+          type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(childGraphQLType))),
+        },
+      },
+    })
+
+    const parentGraphQLType = new GraphQLObjectType({
+      name: 'ContextParent',
+      fields: {
+        items: {
+          type: new GraphQLNonNull(wrapperType),
+          args: {
+            limit: { type: GraphQLInt },
+            skip: { type: GraphQLInt },
+          },
+        },
+      },
+    })
+
+    const schema = new GraphQLSchema({
+      query: new GraphQLObjectType({
+        name: 'Query',
+        fields: {
+          parent: {
+            type: parentGraphQLType,
+            resolve: () => parent,
+          },
+        },
+      }),
+    })
+
+    attachAssociationListWrapperResolvers(schema, { UnitChild })
+
+    const result = await graphql({
+      schema,
+      source: `{ parent { items { items { id parentId } } } }`,
+      contextValue: context,
+    })
+
+    expect(result.errors).toBeUndefined()
+    expect(received).toEqual([context])
   })
 })
 
