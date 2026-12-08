@@ -113,12 +113,8 @@ function makeHandleUntilFindOptions(context: GeneContext | undefined) {
 
       return {
         afterAllSelections() {
-          typeConfig?.findOptions?.(
-            Object.assign(detailsWithContext, { findOptions: rootState })
-          )
-          fieldConfig?.findOptions?.(
-            Object.assign(detailsWithContext, { findOptions: rootState })
-          )
+          typeConfig?.findOptions?.(Object.assign(detailsWithContext, { findOptions: rootState }))
+          fieldConfig?.findOptions?.(Object.assign(detailsWithContext, { findOptions: rootState }))
         },
       }
     }
@@ -136,9 +132,7 @@ function makeHandleUntilFindOptions(context: GeneContext | undefined) {
               Object.assign(detailsWithContext, { findOptions: nestedState })
             )
           }
-          fieldConfig?.findOptions?.(
-            Object.assign(detailsWithContext, { findOptions: rootState })
-          )
+          fieldConfig?.findOptions?.(Object.assign(detailsWithContext, { findOptions: rootState }))
         },
       }
     }
