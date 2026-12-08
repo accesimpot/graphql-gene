@@ -24,7 +24,7 @@ export async function defaultResolver<
   modelKey: ModelKey
   config: GeneTypeConfig<TSource, TContext, TArgDefs>
   args: GeneDefaultResolverArgs<M>
-  context: TContext
+  context?: TContext
   info: GraphQLResolveInfo
 }) {
   const model = options.model as ModelStatic<SequelizeModel>
