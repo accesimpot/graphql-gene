@@ -17,7 +17,7 @@ export async function defaultResolver<
   M,
   ModelKey extends string,
   TSource = Record<string, unknown> | undefined,
-  TContext = GeneContext,
+  TContext extends GeneContext = GeneContext,
   TArgDefs extends Record<string, string> = Record<string, string>,
 >(options: {
   model: M
@@ -41,7 +41,7 @@ export async function defaultResolver<
     },
   })
   const includeOptions = getQueryInclude(options.info, {
-    context: options.context as GeneContext,
+    context: options.context,
   })
 
   const mergedInclude = [...(topLevelFindOptions.include ?? []), ...(includeOptions?.include ?? [])]
