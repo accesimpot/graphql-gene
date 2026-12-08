@@ -461,6 +461,8 @@ type GeneDirectiveHandler<TSource, TContext, TArgs, TResult = unknown> = (option
 
 #### Example: User authentication directive
 
+When you call `getQueryInclude` / `getQueryIncludeOf` yourself (custom resolvers or directives), **pass `{ context }`** so `findOptions` hooks can read headers or auth state. The default resolver and association-list item reload already forward it; omitting it leaves `context` as `undefined` inside the hook.
+
 #### *src/models/User/userAuthDirective.ts*
 
 ```ts

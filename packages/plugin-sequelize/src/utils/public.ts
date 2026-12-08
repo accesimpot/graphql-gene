@@ -147,7 +147,14 @@ function makeHandleUntilFindOptions(context: GeneContext | undefined) {
 }
 
 export type GetQueryIncludeOptions = {
-  /** GraphQL resolver context forwarded to `findOptions` hooks. */
+  /**
+   * GraphQL resolver context forwarded to `findOptions` hooks.
+   *
+   * Callers must pass this themselves. The default resolver and association-list
+   * item reload do so automatically; custom resolvers / directives that call
+   * `getQueryInclude` or `getQueryIncludeOf` must pass `{ context }` or hooks see
+   * `undefined`.
+   */
   context?: GeneContext
 }
 
