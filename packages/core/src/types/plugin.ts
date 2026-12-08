@@ -85,7 +85,7 @@ export type GenePlugin<M = any> = {
     M,
     ModelKey extends string,
     TSource = Record<string, unknown> | undefined,
-    TContext = GeneContext,
+    TContext extends GeneContext = GeneContext,
     TArgDefs extends Record<string, string> = Record<string, string>,
   >(options: {
     model: M
