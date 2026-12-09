@@ -128,7 +128,7 @@ export type FindOptionsHandler<TState> = (
      * GraphQL resolver context (HTTP headers, auth, etc.).
      * `undefined` when the caller of `getQueryInclude` / `getQueryIncludeOf` omitted it.
      */
-    context?: GeneContext
+    context: GeneContext | undefined
   }
 ) => void
 
