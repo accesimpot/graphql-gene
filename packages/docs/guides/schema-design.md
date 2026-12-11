@@ -98,13 +98,17 @@ If a mutation changes an entity of type `Foo`, the payload should include `Foo` 
 
 **Why:** Clients can update in-memory cache by `id` without issuing a second query. This matches common GraphQL client guidance and prevents “fire a mutation, then refetch everything” workflows.
 
-In custom mutation resolvers, reuse the selection set when reloading the model: use `getQueryInclude` from the current field’s `info`, or `getQueryIncludeOf(info, 'Order', { … })` when the modified instance appears under a different GraphQL type in the response tree. The [README example](../../../README.md#example-user-authentication-directive) shows `getQueryIncludeOf` for `AuthenticatedUser` with `lookFromOperationRoot: true` when the directive runs on a field that is not itself that type. The dev playground includes mutation examples that return the updated entity with nested selections respected.
+In custom mutation resolvers, reuse the selection set when reloading the model: use `getQueryInclude` from the current field’s `info`, or `getQueryIncludeOf(info, 'Order', { context, … })` when the modified instance appears under a different GraphQL type in the response tree. The [README example](../../../README.md#example-user-authentication-directive) shows `getQueryIncludeOf` for `AuthenticatedUser` with `lookFromOperationRoot: true` when the directive runs on a field that is not itself that type. The dev playground includes mutation examples that return the updated entity with nested selections respected.
+
+**Callers must pass `context` themselves.** `findOptions` only receives GraphQL `context` when the `getQueryInclude` / `getQueryIncludeOf` call includes `{ context }`. The default resolver and association-list item reload do this automatically. Custom resolvers, directives, and any other manual call site must pass it — otherwise the hook sees `context: undefined`.
 
 ---
 
 ## Computed and virtual fields: declare dependencies with `findOptions`
 
 If a field does not map 1:1 to a column but is computed from **sibling associations** (or nested data on the same model instance), use the field’s `findOptions` hook to add the necessary `include`s whenever that field is requested.
+
+`findOptions` can read the same GraphQL `context` as resolvers (HTTP headers, auth state, etc.) to shape Sequelize options. That only works when the collector was called with `{ context }` — see the call-site rule in the previous section.
 
 For example, a `categories` field might resolve from `groupCategories → category`, so `findOptions` pushes `groupCategories` and `category` into `state.include`. That way the resolver always has the rows it needs, and you do not rely on eager-loading elsewhere.
 

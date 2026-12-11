@@ -17,13 +17,14 @@ export async function defaultResolver<
   M,
   ModelKey extends string,
   TSource = Record<string, unknown> | undefined,
-  TContext = GeneContext,
+  TContext extends GeneContext = GeneContext,
   TArgDefs extends Record<string, string> = Record<string, string>,
 >(options: {
   model: M
   modelKey: ModelKey
   config: GeneTypeConfig<TSource, TContext, TArgDefs>
   args: GeneDefaultResolverArgs<M>
+  context: TContext
   info: GraphQLResolveInfo
 }) {
   const model = options.model as ModelStatic<SequelizeModel>
@@ -39,7 +40,9 @@ export async function defaultResolver<
       includes: [],
     },
   })
-  const includeOptions = getQueryInclude(options.info)
+  const includeOptions = getQueryInclude(options.info, {
+    context: options.context,
+  })
 
   const mergedInclude = [...(topLevelFindOptions.include ?? []), ...(includeOptions?.include ?? [])]
 

@@ -85,13 +85,14 @@ export type GenePlugin<M = any> = {
     M,
     ModelKey extends string,
     TSource = Record<string, unknown> | undefined,
-    TContext = GeneContext,
+    TContext extends GeneContext = GeneContext,
     TArgDefs extends Record<string, string> = Record<string, string>,
   >(options: {
     model: M
     modelKey: ModelKey
     config: GeneTypeConfig<TSource, TContext, TArgDefs>
     args: GeneDefaultResolverArgs<M>
+    context: TContext
     info: GraphQLResolveInfo
   }): Promise<GraphqlToTypescript<ModelKey>>
 
